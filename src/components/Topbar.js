@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, radius, shadow, spacing } from './Theme';
 
 const Topbar = ({ targetCoords, onSearch }) => {
   const hasTarget = Boolean(targetCoords);
@@ -20,8 +22,18 @@ const Topbar = ({ targetCoords, onSearch }) => {
           accessibilityRole="tab"
           accessibilityState={{ selected: activeTab === 'coordinates' }}
           onPress={() => setActiveTab('coordinates')}
-          style={[styles.tab, activeTab === 'coordinates' && styles.tabActive]}
+          style={({ pressed }) => [
+            styles.tab,
+            activeTab === 'coordinates' && styles.tabActive,
+            pressed && styles.tabPressed,
+          ]}
         >
+          <Ionicons
+            name="locate"
+            size={14}
+            color={activeTab === 'coordinates' ? colors.accent : colors.textMuted}
+            style={styles.tabIcon}
+          />
           <Text style={[styles.tabText, activeTab === 'coordinates' && styles.tabTextActive]}>
             KOORDINAATIT
           </Text>
@@ -30,8 +42,18 @@ const Topbar = ({ targetCoords, onSearch }) => {
           accessibilityRole="tab"
           accessibilityState={{ selected: activeTab === 'search' }}
           onPress={() => setActiveTab('search')}
-          style={[styles.tab, activeTab === 'search' && styles.tabActive]}
+          style={({ pressed }) => [
+            styles.tab,
+            activeTab === 'search' && styles.tabActive,
+            pressed && styles.tabPressed,
+          ]}
         >
+          <Ionicons
+            name="search"
+            size={14}
+            color={activeTab === 'search' ? colors.accent : colors.textMuted}
+            style={styles.tabIcon}
+          />
           <Text style={[styles.tabText, activeTab === 'search' && styles.tabTextActive]}>HAE</Text>
         </Pressable>
       </View>
@@ -47,23 +69,31 @@ const Topbar = ({ targetCoords, onSearch }) => {
             </Text>
           </View>
           <View style={[styles.status, hasTarget ? styles.statusReady : styles.statusWaiting]}>
+            <View style={[styles.statusDot, { backgroundColor: hasTarget ? colors.accent : colors.textMuted }]} />
             <Text style={styles.statusText}>{hasTarget ? 'VALITTU' : 'ODOTTAA'}</Text>
           </View>
         </View>
       ) : (
         <View style={styles.searchRow}>
-          <TextInput
-            accessibilityLabel="Hae paikkaa"
-            autoCapitalize="words"
-            onChangeText={setQuery}
-            onSubmitEditing={handleSearch}
-            placeholder="Hae paikkaa"
-            placeholderTextColor="#94a3b8"
-            returnKeyType="search"
-            style={styles.searchInput}
-            value={query}
-          />
-          <Pressable accessibilityRole="button" onPress={handleSearch} style={styles.searchButton}>
+          <View style={styles.searchInputWrapper}>
+            <Ionicons name="search" size={16} color={colors.textMuted} />
+            <TextInput
+              accessibilityLabel="Hae paikkaa"
+              autoCapitalize="words"
+              onChangeText={setQuery}
+              onSubmitEditing={handleSearch}
+              placeholder="Hae paikkaa"
+              placeholderTextColor={colors.textMuted}
+              returnKeyType="search"
+              style={styles.searchInput}
+              value={query}
+            />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleSearch}
+            style={({ pressed }) => [styles.searchButton, pressed && styles.searchButtonPressed]}
+          >
             <Text style={styles.searchButtonText}>HAE</Text>
           </Pressable>
         </View>
@@ -79,34 +109,45 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 1,
-    backgroundColor: '#0f172a',
+    backgroundColor: colors.background,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: colors.border,
     paddingTop: 48,
-    paddingBottom: 10,
-    paddingHorizontal: 20,
+    paddingBottom: spacing.sm + 2,
+    paddingHorizontal: spacing.xl - 4,
+    ...shadow.sm,
   },
   tabRow: {
     flexDirection: 'row',
-    gap: 20,
+    gap: spacing.xl - 4,
     borderBottomWidth: 1,
-    borderBottomColor: '#334155',
+    borderBottomColor: colors.border,
   },
   tab: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingBottom: 9,
+    opacity: 0.85,
+  },
+  tabIcon: {
+    marginRight: 6,
   },
   tabActive: {
     borderBottomWidth: 2,
-    borderBottomColor: '#38bdf8',
+    borderBottomColor: colors.accent,
+    opacity: 1,
+  },
+  tabPressed: {
+    opacity: 0.6,
   },
   tabText: {
-    color: '#94a3b8',
-    fontSize: 13,
+    color: colors.textSecondary,
+    fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1,
   },
   tabTextActive: {
-    color: '#f8fafc',
+    color: colors.textPrimary,
   },
   contentRow: {
     flexDirection: 'row',
@@ -115,62 +156,86 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   title: {
-    color: '#f8fafc',
-    fontSize: 11,
+    color: colors.textMuted,
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 1.2,
   },
   status: {
-    borderRadius: 4,
-    paddingVertical: 4,
-    paddingHorizontal: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.sm + 4,
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderWidth: 1,
   },
   statusReady: {
-    backgroundColor: '#166534',
+    backgroundColor: 'rgba(250, 204, 21, 0.12)',
+    borderColor: colors.accent,
   },
   statusWaiting: {
-    backgroundColor: '#475569',
+    backgroundColor: 'rgba(168, 176, 160, 0.08)',
+    borderColor: colors.border,
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 6,
   },
   statusText: {
-    color: '#ffffff',
+    color: colors.textPrimary,
     fontSize: 10,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
   coordinates: {
-    color: '#38bdf8',
+    color: colors.accent,
     fontSize: 16,
     fontWeight: '600',
     marginTop: 6,
   },
   hint: {
-    color: '#cbd5e1',
+    color: colors.textSecondary,
     fontSize: 13,
     marginTop: 6,
   },
   searchRow: {
     flexDirection: 'row',
-    gap: 8,
-    paddingTop: 10,
+    gap: spacing.sm,
+    paddingTop: spacing.md - 2,
+  },
+  searchInputWrapper: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    height: 40,
+    backgroundColor: colors.surface,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    gap: spacing.xs + 2,
   },
   searchInput: {
     flex: 1,
-    height: 40,
-    backgroundColor: '#1e293b',
-    borderRadius: 6,
-    color: '#f8fafc',
-    fontSize: 15,
-    paddingHorizontal: 12,
+    height: '100%',
+    color: colors.textPrimary,
+    fontSize: 14,
   },
   searchButton: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#0284c7',
-    borderRadius: 6,
-    paddingHorizontal: 14,
+    backgroundColor: colors.accentAlt,
+    borderRadius: radius.sm,
+    paddingHorizontal: spacing.md + 2,
+    ...shadow.sm,
+  },
+  searchButtonPressed: {
+    opacity: 0.8,
   },
   searchButtonText: {
-    color: '#ffffff',
+    color: '#14231d',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.5,

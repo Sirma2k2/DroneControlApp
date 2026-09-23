@@ -3,6 +3,8 @@ import { StyleSheet, View, Text, TouchableOpacity, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { mapTemplate } from '../components/mapTemplate';
 import Topbar from '../components/Topbar';
+import BottomBar from '../components/BottomBar';
+import { colors } from '../components/Theme';
 
 const MapScreen = () => {
   const [targetCoords, setTargetCoords] = useState(null);
@@ -60,17 +62,11 @@ const MapScreen = () => {
 
       <Topbar targetCoords={targetCoords} onSearch={handleSearch} />
 
-      {/* Alapalkki aluun kovakoodttuna, tulee siirtää BottomBar-komponentiksi */}
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={[styles.btn, !targetCoords && styles.btnDisabled]}
-          onPress={handleConfirmTarget}
-        >
-          <Text style={styles.btnText}>
-            {targetCoords ? "VAHVISTA PUDOTUSPISTE" : "VALITSE PISTE KARTALTA"}
-          </Text>
-        </TouchableOpacity>
-      </View>
+  
+      <BottomBar
+        targetCoords={targetCoords}
+        onConfirmTarget={handleConfirmTarget}
+      />
     </View>
   );
 };
@@ -78,7 +74,7 @@ const MapScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
   },
   map: {
     flex: 1,
@@ -90,17 +86,17 @@ const styles = StyleSheet.create({
     right: 20,
   },
   btn: {
-    backgroundColor: '#0284c7',
+    backgroundColor: colors.accent,
     paddingVertical: 14,
     borderRadius: 8,
     alignItems: 'center',
     elevation: 4,
   },
   btnDisabled: {
-    backgroundColor: '#475569',
+    backgroundColor: colors.surfaceAlt,
   },
   btnText: {
-    color: '#ffffff',
+    color: colors.background,
     fontWeight: 'bold',
     fontSize: 15,
   },
