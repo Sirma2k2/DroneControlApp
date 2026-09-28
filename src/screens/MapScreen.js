@@ -48,6 +48,12 @@ const MapScreen = () => {
     }));
   };
 
+  const handleClearSearch = () => {
+    webViewRef.current?.postMessage(JSON.stringify({
+      type: 'CLEAR_SEARCH',
+    }));
+  };
+
   return (
     <View style={styles.container}>
       <WebView
@@ -60,7 +66,7 @@ const MapScreen = () => {
         onMessage={handleMessage}
       />
 
-      <Topbar targetCoords={targetCoords} onSearch={handleSearch} />
+      <Topbar targetCoords={targetCoords} onSearch={handleSearch} onClear={handleClearSearch} />
 
   
       <BottomBar

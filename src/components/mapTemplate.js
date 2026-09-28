@@ -59,6 +59,11 @@ export const mapTemplate = `
           var message = JSON.parse(event.data);
           if (message.type === 'SEARCH_LOCATION' && message.query) {
             searchLocation(message.query);
+          } else if (message.type === 'CLEAR_SEARCH') {
+            if (searchMarker) {
+              map.removeLayer(searchMarker);
+              searchMarker = null;
+            }
           }
         } catch (error) {
           console.error('Viestin käsittely epäonnistui:', error);

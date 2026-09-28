@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, radius, shadow, spacing } from './Theme';
 
-const Topbar = ({ targetCoords, onSearch }) => {
+const Topbar = ({ targetCoords, onSearch, onClear }) => {
   const hasTarget = Boolean(targetCoords);
   const [activeTab, setActiveTab] = useState('coordinates');
   const [query, setQuery] = useState('');
@@ -13,6 +13,11 @@ const Topbar = ({ targetCoords, onSearch }) => {
     if (trimmedQuery) {
       onSearch(trimmedQuery);
     }
+  };
+
+  const handleClear = () => {
+    setQuery('');
+    onClear?.();
   };
 
   return (
@@ -64,7 +69,7 @@ const Topbar = ({ targetCoords, onSearch }) => {
             <Text style={styles.title}>PUDOTUSKOHDE</Text>
             <Text style={hasTarget ? styles.coordinates : styles.hint}>
               {hasTarget
-                ? `${targetCoords.lat.toFixed(4)}, ${targetCoords.lng.toFixed(4)}`
+                ? `${targetCoords.lat.toFixed(5)}, ${targetCoords.lng.toFixed(5)}`
                 : 'Napauta karttaa valitaksesi pudotuspaikan'}
             </Text>
           </View>
@@ -88,14 +93,12 @@ const Topbar = ({ targetCoords, onSearch }) => {
               style={styles.searchInput}
               value={query}
             />
+            {query.length > 0 && (
+              <TouchableOpacity onPress={handleClear} style={styles.clearBtn}>
+                <Ionicons name="close-outline" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            )}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={handleSearch}
-            style={({ pressed }) => [styles.searchButton, pressed && styles.searchButtonPressed]}
-          >
-            <Text style={styles.searchButtonText}>HAE</Text>
-          </Pressable>
         </View>
       )}
     </View>
@@ -239,6 +242,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.5,
+  },
+  clearText: {
+    color: '#14231d',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  clearBtn: {
+    padding: 4,
   },
 });
 

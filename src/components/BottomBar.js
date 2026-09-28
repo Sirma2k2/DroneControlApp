@@ -7,16 +7,15 @@ import { colors, radius, shadow, spacing } from './Theme';
 const BottomBar = ({ targetCoords, onConfirm, onReturnHome }) => {
   const bottomSheetRef = useRef(null);
 
-  // 12% = alhaalla vain pikkupalkki näkyvissä (kartta vapaana)
-  // 55% = auki vedettynä, jolloin kartan yläosa ja telemetria näkyvät yhä
+
   const snapPoints = useMemo(() => ['12%', '60%'], []);
 
   return (
     <BottomSheet
       ref={bottomSheetRef}
-      index={0} // Alkaa alimmasta snapPointista (12%)
+      index={0} 
       snapPoints={snapPoints}
-      enablePanDownToClose={false} // Estää levyn katoamisen kokonaan ruudulta
+      enablePanDownToClose={false} 
       backgroundStyle={styles.sheetBackground}
       handleIndicatorStyle={styles.indicator}
     >
@@ -46,7 +45,7 @@ const BottomBar = ({ targetCoords, onConfirm, onReturnHome }) => {
           </Pressable>
         </View>
 
-        {/* Tänne voi lisätä lisäosioita, jotka paljastuvat kun levyä vedetään ylöspäin */}
+        {/* Tänne voi lisätä lisäosioita, jotka paljastuvat kun levyä vedetään ylöspäin, esim dronen akku yms. */}
       </BottomSheetScrollView>
     </BottomSheet>
   );
