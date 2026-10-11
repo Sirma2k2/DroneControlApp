@@ -1,16 +1,82 @@
-import React, { useRef, useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Alert } from 'react-native';
+import React, { useRef, useState, useEffect } from 'react';
+import { StyleSheet, View, Alert } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { mapTemplate } from '../components/mapTemplate';
 import Topbar from '../components/Topbar';
 import BottomBar from '../components/BottomBar';
 import { colors } from '../components/Theme';
 
+// Tuodaan yhteyskerros
+import { DroneLink, runBaitDrop } from '../link/DroneLink';
+import { connectBluetooth } from '../link/bluetoothTransport';
+
 const MapScreen = () => {
   const [targetCoords, setTargetCoords] = useState(null);
+  const [droneLink, setDroneLink] = useState(null);
+  const [telemetry, setTelemetry] = useState(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+
   const webViewRef = useRef(null);
 
-  
+  // Suljetaan yhteys kun ruutu poistuu
+  useEffect(() => {
+    return () => {
+      if (droneLink) {
+        droneLink.stop();
+      }
+    };
+  }, [droneLink]);
+
+  // Yhdistetään käyttäjän valitsemaan laitteeseen BottomBarista
+  const handleConnectDevice = async (macAddress) => {
+    setIsConnecting(true);
+    try {
+      const transport = await connectBluetooth(macAddress);
+      const link = new DroneLink(transport);
+
+      // Kuunnellaan telemetriaa (akku, GPS, koordinaatit)
+      link.on('telemetry', (t) => {
+        setTelemetry({ ...t });
+
+        // Päivitetään kopterin sijainti Leaflet-kartalle
+        if (t.position?.lat && t.position?.lon) {
+          webViewRef.current?.postMessage(JSON.stringify({
+            type: 'DRONE_LOCATION',
+            lat: t.position.lat,
+            lng: t.position.lon,
+            heading: t.position.heading || 0,
+          }));
+        }
+      });
+
+
+      link.on('statustext', ({ text }) => {
+        console.log("[FC STATUSTEXT]:", text);
+      });
+
+      link.start();
+      setDroneLink(link);
+      setRadioOverride(false);
+      Alert.alert("Yhdistetty", "Bluetooth-yhteys lennonohjaimeen avattu onnistuneesti!");
+    } catch (err) {
+      console.error("Yhteysvirhe:", err);
+      Alert.alert("Yhteysvirhe", "Yhdistäminen epäonnistui: " + (err.message || err));
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  // Katkaistaan yhteys
+  const handleDisconnectDevice = () => {
+    if (droneLink) {
+      droneLink.stop();
+      setDroneLink(null);
+      setTelemetry(null);
+      Alert.alert("Yhteys katkaistu", "Yhteys kopteriin suljettu.");
+    }
+  };
+
+  // Karttaviestit (kohteen valinta klikkaamalla)
   const handleMessage = (event) => {
     try {
       const data = JSON.parse(event.nativeEvent.data);
@@ -21,37 +87,71 @@ const MapScreen = () => {
         });
       }
     } catch (err) {
-      console.error("Virhe viestin käsittelyssä:", err);
+      console.error("Virhe karttaviestissä:", err);
     }
   };
 
-  const handleConfirmTarget = () => {
+  // Syötinpudotuksen suoritus
+  const handleConfirmTarget = async () => {
     if (!targetCoords) {
-      Alert.alert("Huomio", "Valitse ensin pudotuskohde napauttamalla karttaa.");
+      Alert.alert("Huomio", "Valitse ensin pudotuskohde kartalta.");
       return;
     }
 
-    Alert.alert(
-      "Kohde valittu",
-      `Lähetetäänkö kopteri kohteeseen?\nLat: ${targetCoords.lat.toFixed(5)}\nLng: ${targetCoords.lng.toFixed(5)}`,
-      [
-        { text: "Peruuta", style: "cancel" },
-        { text: "Lähetä kopteri", onPress: () => alert("Reitti asetettu kopterille!") },
-      ]
-    );
+    if (!droneLink) {
+      Alert.alert("Ei yhteyttä", "Yhdistä drooniin ennen lennon aloittamista.");
+      return;
+    }
+
+  
+    try {
+      await runBaitDrop(
+        droneLink,
+        {
+          takeoffAlt: 8,
+          speed: 4,
+          drop: { lat: targetCoords.lat, lon: targetCoords.lng },
+        },
+        {
+          confirm: async ({ distanceM, warnings }) => {
+            return new Promise((resolve) => {
+              const warningText = warnings.length > 0 ? `\n\nVaroitukset:\n- ${warnings.join('\n- ')}` : '';
+              Alert.alert(
+                "Vahvista syötinpudotus",
+                `Etäisyys kohteeseen: ${Math.round(distanceM)} m${warningText}\n\nKäynnistetäänkö nousu ja pudotus?`,
+                [
+                  { text: "Peruuta", style: "cancel", onPress: () => resolve(false) },
+                  { text: "Lennä ja pudota", style: "destructive", onPress: () => resolve(true) },
+                ]
+              );
+            });
+          },
+          log: (msg) => console.log("[BAIT DROP]:", msg),
+        }
+      );
+    } catch (error) {
+      console.error("Lentovirhe:", error);
+      Alert.alert("Lennätys keskeytyi", error.message || "Virhe droonia komentaessa.");
+    }
+  };
+
+  // Hätä-RTL (kotiinpaluu)
+  const handleReturnHome = async () => {
+    if (!droneLink) return;
+    try {
+      await droneLink.returnToLaunch();
+      Alert.alert("RTL Aktivoitu");
+    } catch (err) {
+      Alert.alert("RTL Epäonnistui", err.message);
+    }
   };
 
   const handleSearch = (query) => {
-    webViewRef.current?.postMessage(JSON.stringify({
-      type: 'SEARCH_LOCATION',
-      query,
-    }));
+    webViewRef.current?.postMessage(JSON.stringify({ type: 'SEARCH_LOCATION', query }));
   };
 
   const handleClearSearch = () => {
-    webViewRef.current?.postMessage(JSON.stringify({
-      type: 'CLEAR_SEARCH',
-    }));
+    webViewRef.current?.postMessage(JSON.stringify({ type: 'CLEAR_SEARCH' }));
   };
 
   return (
@@ -66,12 +166,21 @@ const MapScreen = () => {
         onMessage={handleMessage}
       />
 
-      <Topbar targetCoords={targetCoords} onSearch={handleSearch} onClear={handleClearSearch} />
+      <Topbar
+        targetCoords={targetCoords}
+        onSearch={handleSearch}
+        onClear={handleClearSearch}
+      />
 
-  
       <BottomBar
         targetCoords={targetCoords}
-        onConfirmTarget={handleConfirmTarget}
+        onConfirm={handleConfirmTarget}
+        onReturnHome={handleReturnHome}
+        droneLink={droneLink}
+        telemetry={telemetry}
+        isConnecting={isConnecting}
+        onConnectDevice={handleConnectDevice}
+        onDisconnectDevice={handleDisconnectDevice}
       />
     </View>
   );
@@ -84,27 +193,6 @@ const styles = StyleSheet.create({
   },
   map: {
     flex: 1,
-  },
-  bottomBar: {
-    position: 'absolute',
-    bottom: 30,
-    left: 20,
-    right: 20,
-  },
-  btn: {
-    backgroundColor: colors.accent,
-    paddingVertical: 14,
-    borderRadius: 8,
-    alignItems: 'center',
-    elevation: 4,
-  },
-  btnDisabled: {
-    backgroundColor: colors.surfaceAlt,
-  },
-  btnText: {
-    color: colors.background,
-    fontWeight: 'bold',
-    fontSize: 15,
   },
 });
 
