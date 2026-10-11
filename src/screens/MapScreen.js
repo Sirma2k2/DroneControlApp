@@ -56,7 +56,6 @@ const MapScreen = () => {
 
       link.start();
       setDroneLink(link);
-      setRadioOverride(false);
       Alert.alert("Yhdistetty", "Bluetooth-yhteys lennonohjaimeen avattu onnistuneesti!");
     } catch (err) {
       console.error("Yhteysvirhe:", err);
@@ -72,7 +71,7 @@ const MapScreen = () => {
       droneLink.stop();
       setDroneLink(null);
       setTelemetry(null);
-      Alert.alert("Yhteys katkaistu", "Yhteys kopteriin suljettu.");
+      Alert.alert("Yhteys katkaistu", "Yhteys droniin suljettu.");
     }
   };
 
