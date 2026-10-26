@@ -1,5 +1,5 @@
 import React, { useRef, useMemo, useState, useEffect } from 'react';
-import { StyleSheet, View, Text, Pressable, ActivityIndicator } from 'react-native';
+import { StyleSheet, View, Text, Pressable, ActivityIndicator, Alert } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
 import RNBluetoothClassic from 'react-native-bluetooth-classic';
@@ -17,10 +17,11 @@ const BottomBar = ({
   onDisconnectDevice,
 }) => {
   const bottomSheetRef = useRef(null);
-  const snapPoints = useMemo(() => ['12%', '65%'], []);
+  const snapPoints = useMemo(() => ['12%', '70%'], []); 
 
   const [bondedDevices, setBondedDevices] = useState([]);
   const [isLoadingDevices, setIsLoadingDevices] = useState(false);
+  const [isOperatingServo, setIsOperatingServo] = useState(false);
 
   // Haetaan paritetut Bluetooth-laitteet
   const fetchBondedDevices = async () => {
@@ -44,6 +45,25 @@ const BottomBar = ({
   useEffect(() => {
     fetchBondedDevices();
   }, []);
+
+  // Servon suora ohjaus (Kanava 6, 1900 µs = auki, 1100 µs = kiinni)
+  const handleServoCommand = async (pwm) => {
+    if (!droneLink) {
+      Alert.alert('Ei yhteyttä', 'Yhdistä laitteeseen ennen servon testausta.');
+      return;
+    }
+
+    setIsOperatingServo(true);
+    try {
+      await droneLink.setServo(6, pwm);
+      console.log(`[SERVO]: Kanava 6 asetettu arvoon ${pwm} µs`);
+    } catch (err) {
+      console.error('Servovirhe:', err);
+      Alert.alert('Servovirhe', err.message || 'Komennon lähetys epäonnistui.');
+    } finally {
+      setIsOperatingServo(false);
+    }
+  };
 
   return (
     <BottomSheet
@@ -110,7 +130,44 @@ const BottomBar = ({
           </View>
         )}
 
-        {/* 2. Bluetooth-hallinta */}
+        {/* 2. Servon kuivatestaus / manuaaliohjaus (näkyvissä kun yhdistetty) */}
+        {droneLink && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Pudotinmekanismi (Servo 6)</Text>
+            <Text style={styles.infoText}>Testaa mekanismin asentoa manuaalisesti:</Text>
+            <View style={styles.servoBtnRow}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.servoBtn,
+                  styles.servoOpenBtn,
+                  isOperatingServo && styles.btnDisabled,
+                  pressed && !isOperatingServo && styles.btnPressed,
+                ]}
+                onPress={() => handleServoCommand(1900)}
+                disabled={isOperatingServo}
+              >
+                <Ionicons name="lock-open" size={16} color="#fff" style={styles.btnIcon} />
+                <Text style={styles.servoBtnText}>Avaa (1900 µs)</Text>
+              </Pressable>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.servoBtn,
+                  styles.servoCloseBtn,
+                  isOperatingServo && styles.btnDisabled,
+                  pressed && !isOperatingServo && styles.btnPressed,
+                ]}
+                onPress={() => handleServoCommand(1100)}
+                disabled={isOperatingServo}
+              >
+                <Ionicons name="lock-closed" size={16} color="#fff" style={styles.btnIcon} />
+                <Text style={styles.servoBtnText}>Lukitse (1100 µs)</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
+        {/* 3. Bluetooth-hallinta */}
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle}>Bluetooth-yhteys</Text>
@@ -346,6 +403,33 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 13,
     marginTop: 2,
+  },
+  // Servonäppäinten tyylit
+  servoBtnRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 4,
+  },
+  servoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    paddingVertical: 10,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  servoOpenBtn: {
+    backgroundColor: '#d35400',
+  },
+  servoCloseBtn: {
+    backgroundColor: colors.surfaceAlt,
+  },
+  servoBtnText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 12,
   },
 });
 

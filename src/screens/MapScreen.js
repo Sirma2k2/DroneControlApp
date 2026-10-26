@@ -107,7 +107,7 @@ const MapScreen = () => {
       await runBaitDrop(
         droneLink,
         {
-          takeoffAlt: 8,
+          takeoffAlt: 3, //säädetään matalaksi syötinpudotusta varten, voi muuttaa vielä
           speed: 4,
           drop: { lat: targetCoords.lat, lon: targetCoords.lng },
         },
