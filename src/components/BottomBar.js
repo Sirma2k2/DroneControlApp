@@ -143,11 +143,11 @@ const BottomBar = ({
                   isOperatingServo && styles.btnDisabled,
                   pressed && !isOperatingServo && styles.btnPressed,
                 ]}
-                onPress={() => handleServoCommand(1900)}
+                onPress={() => handleServoCommand(1300)}
                 disabled={isOperatingServo}
               >
                 <Ionicons name="lock-open" size={16} color="#fff" style={styles.btnIcon} />
-                <Text style={styles.servoBtnText}>Avaa (1900 µs)</Text>
+                <Text style={styles.servoBtnText}>Avaa (1300 µs)</Text>
               </Pressable>
 
               <Pressable
@@ -157,11 +157,11 @@ const BottomBar = ({
                   isOperatingServo && styles.btnDisabled,
                   pressed && !isOperatingServo && styles.btnPressed,
                 ]}
-                onPress={() => handleServoCommand(1100)}
+                onPress={() => handleServoCommand(800)}
                 disabled={isOperatingServo}
               >
                 <Ionicons name="lock-closed" size={16} color="#fff" style={styles.btnIcon} />
-                <Text style={styles.servoBtnText}>Lukitse (1100 µs)</Text>
+                <Text style={styles.servoBtnText}>Lukitse (800 µs)</Text>
               </Pressable>
             </View>
           </View>

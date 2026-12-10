@@ -549,6 +549,7 @@ export class DroneLink {
    */
   async uploadMission(items: MissionItem[], onProgress?: (sent: number, total: number) => void): Promise<void> {
     this.guard();
+    // ArduPilot varaa seq 0:n kotipisteelle, joten ensimmäinen suoritettava komento on seq 1.
     const all: MissionItem[] = [{ command: MAV_CMD.NAV_WAYPOINT, frame: MAV_FRAME.GLOBAL_INT, lat: 0, lon: 0, alt: 0 }, ...items];
     const total = all.length;
     const isRequest = (m: MavMessage) =>
@@ -626,13 +627,21 @@ export interface BaitRun {
  */
 export function buildBaitMission(run: BaitRun): MissionItem[] {
   const alt = run.drop.alt ?? run.takeoffAlt;
-  const s = run.servo ?? { channel: 6, openPwm: 1900, closedPwm: 1100 };
+  const s = run.servo ?? { channel: 6, openPwm: 1300, closedPwm: 800 };
+  // Nämä ovat suoritettavat tehtävävaiheet; uploadMission() lisää alkuun kotipisteen paikkamerkin (seq 0).
+  // Nouse määritettyyn lentokorkeuteen.
   const items: MissionItem[] = [{ command: MAV_CMD.NAV_TAKEOFF, alt: run.takeoffAlt }];
+  // Aseta matkanopeus, jos se on määritetty.
   if (run.speed) items.push({ command: MAV_CMD.DO_CHANGE_SPEED, frame: MAV_FRAME.MISSION, params: [1, run.speed, -1, 0] });
+  // Lennä valittuun pudotuspisteeseen.
   items.push({ command: MAV_CMD.NAV_WAYPOINT, params: [1, 0, 0, 0], lat: run.drop.lat, lon: run.drop.lon, alt });
+  // Avaa pudotusservo, kun pudotuspiste saavutetaan.
   items.push({ command: MAV_CMD.DO_SET_SERVO, frame: MAV_FRAME.MISSION, params: [s.channel, s.openPwm, 0, 0] });
+  // Leiju pudotuspisteen yllä oletuksena kolme sekuntia.
   items.push({ command: MAV_CMD.NAV_LOITER_TIME, params: [run.holdSeconds ?? 3, 0, 0, 0], lat: run.drop.lat, lon: run.drop.lon, alt });
+  // Sulje pudotusservo leijunnan jälkeen.
   items.push({ command: MAV_CMD.DO_SET_SERVO, frame: MAV_FRAME.MISSION, params: [s.channel, s.closedPwm, 0, 0] });
+  // Palaa lähtöpaikkaan, ellei paluuta ole poistettu käytöstä asetuksissa.
   if (run.returnHome !== false) items.push({ command: MAV_CMD.NAV_RETURN_TO_LAUNCH, frame: MAV_FRAME.MISSION });
   return items;
 }
